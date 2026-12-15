@@ -6,3 +6,5 @@ ipch/
 .vs/
 EccEdc.VC.*
 EccEdc.vcxproj.user
+build/
+dist/

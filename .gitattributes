@@ -1,0 +1,7 @@
+# Files of the w2k branch: LF, they are used from the WSL
+Makefile.mingw text eol=lf
+tools/* text eol=lf
+*.w2k.md text eol=lf
+*.w2k.txt text eol=lf
+w2k/** text eol=lf
+mingw/** text eol=lf

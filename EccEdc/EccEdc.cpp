@@ -1003,8 +1003,15 @@ INT handleCheckOrFix(
 	}
 
 	if (errStruct.cnt_Mode2SubheaderNotSame) {
+#ifdef ECCEDC_W2K
+		/* as the EccEdc.exe of DiscImageCreator 20260101 (see CHANGES.w2k.txt) */
+		OutputLog(standardOut | file,
+			"[WARNING] Number of sector(s) where mode2 NoEdc subheader(0x10 - 0x17) isn't same: %d\n", errStruct.cnt_Mode2SubheaderNotSame);
+#else
 		OutputLog(standardOut | file,
 			"[ERROR] Number of sector(s) where mode2 NoEdc subheader(0x10 - 0x17) isn't same: %d\n", errStruct.cnt_Mode2SubheaderNotSame);
+#endif
+#line 1008 /* the lines after keep their numbers (__LINE__ in the messages) */
 		OutputFile("\tSector: ");
 		for (INT i = 0; i < errStruct.cnt_Mode2SubheaderNotSame; i++) {
 			OutputFile("%ld, ", errStruct.mode2Num[i]);
@@ -1099,6 +1106,19 @@ INT handleCheckOrFix(
 		OutputLog(standardOut | file, "\n");
 	}
 	else {
+#ifdef ECCEDC_W2K
+		/* as the EccEdc.exe of DiscImageCreator 20260101: a mode 2 sector
+		   without EDC whose subheader copies differ is a warning there */
+		INT errors = errStruct.cnt_BadMsf + errStruct.cnt_SectorFilled55 + errStruct.cnt_Mode0NotAllZero +
+			errStruct.cnt_Mode1BadEcc +
+			errStruct.cnt_ZeroSync + errStruct.cnt_InvalidMode +
+			errStruct.cnt_UnknownMode + errStruct.cnt_NonZeroInvalidSync;
+		OutputLog(standardOut | file, "Total errors: %d\n", errors);
+
+		INT warnings = errStruct.cnt_Mode1ReservedNotZero + errStruct.cnt_Mode2Form1SubheaderNotSame +
+			errStruct.cnt_Mode2Form2SubheaderNotSame + errStruct.cnt_Mode2SubheaderNotSame;
+		OutputLog(standardOut | file, "Total warnings: %d\n", warnings);
+#else
 		INT errors = errStruct.cnt_BadMsf + errStruct.cnt_SectorFilled55 + errStruct.cnt_Mode0NotAllZero +
 			errStruct.cnt_Mode1BadEcc + errStruct.cnt_Mode2SubheaderNotSame +
 			errStruct.cnt_ZeroSync + errStruct.cnt_InvalidMode +
@@ -1108,6 +1128,8 @@ INT handleCheckOrFix(
 		INT warnings = errStruct.cnt_Mode1ReservedNotZero + errStruct.cnt_Mode2Form1SubheaderNotSame +
 			errStruct.cnt_Mode2Form2SubheaderNotSame;
 		OutputLog(standardOut | file, "Total warnings: %d\n", warnings);
+#endif
+#line 1111 /* the lines after keep their numbers (__LINE__ in the messages) */
 	}
 
 	if (execType == fix) {
@@ -1294,6 +1316,9 @@ VOID printUsage(
 		"\tType\tTOC: Sector is checked using .toc\n"
 		"\t    \tSub: Sector is checked using .sub\n"
 	);
+#ifdef ECCEDC_W2K
+	OutputString("%s\n", ECCEDC_W2K_BUILD);
+#endif
 	system("pause");
 #else
 	OutputString(

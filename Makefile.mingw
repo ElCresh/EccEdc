@@ -1,0 +1,90 @@
+# Build the Windows code of EccEdc with MinGW-w64, 32-bit and fully static,
+# for Windows 2000 SP4 (see README.w2k.md).
+#
+#   make -f Makefile.mingw          -> build/EccEdc.exe
+#   make -f Makefile.mingw check    -> imports checked against Windows 2000 SP4
+#                                      and XP SP3, OS/subsystem version 5.0
+#   make -f Makefile.mingw dist     -> dist/EccEdc_20250115-w2k1.zip
+#                                      (after check, same bytes every time)
+#   make -f Makefile.mingw clean
+#
+# The source list is the one of the Windows build in EccEdc/EccEdc.vcxproj
+# (not EccEdc/makefile, which is the Linux build). Every file is compiled
+# with stdafx.h force-included, as in the Release configuration.
+
+CROSS   ?= i686-w64-mingw32-
+CC      := $(CROSS)gcc
+CXX     := $(CROSS)g++
+WINDRES := $(CROSS)windres
+OBJDUMP := $(CROSS)objdump
+
+SRC   := EccEdc
+BUILD := build
+OBJ   := $(BUILD)/obj
+EXE   := $(BUILD)/EccEdc.exe
+
+# No UNICODE/_UNICODE and no _MBCS: the code calls only the char functions
+# (CreateFileA, FormatMessageA, str*), so the ANSI build is the official
+# MultiByte one. _WIN32_WINNT 0x0500: the Windows headers do not offer
+# functions newer than Windows 2000. The printf formats of EccEdc (%d, %u,
+# %ld, %lu, %x, %#04x, %#07x, %02x, %s) are C89: msvcrt.dll writes them as
+# the UCRT of the official build does, so MinGW's own printf is not needed.
+DEFS   := -DECCEDC_W2K -DWIN32 -DNDEBUG -D_CONSOLE -D_CRT_SECURE_NO_WARNINGS \
+          -D_LIB -D_WIN32_WINNT=0x0500 -DWINVER=0x0500
+OPT    := -O2
+# OS and subsystem version 5.0 for the loader of Windows 2000;
+# --no-insert-timestamp: the same sources give the same .exe (and zip)
+STATIC := -static -s -static-libgcc -static-libstdc++ \
+          -Wl,--major-os-version,5,--minor-os-version,0 \
+          -Wl,--major-subsystem-version,5,--minor-subsystem-version,0 \
+          -Wl,--no-insert-timestamp
+INC    := -I$(SRC) -Iw2k -Imingw/include
+WARN   := -Wno-unknown-pragmas
+DEPS   := -MMD -MP
+
+# w2k_build.h is force-included too: an #include in EccEdc.cpp would move the
+# __LINE__ that its error messages print
+CXXFLAGS := $(DEFS) $(OPT) $(INC) $(WARN) $(DEPS) -include stdafx.h -include w2k_build.h
+LDFLAGS  := $(STATIC)
+LDLIBS   := -lshlwapi
+
+CXX_SRCS := EccEdc.cpp FileUtils.cpp StringUtils.cpp stdafx.cpp _external/ecm.cpp
+# Ours, not in the vcxproj (see README.w2k.md)
+W2K_C := w2k/condvar.c
+OBJS := $(CXX_SRCS:%.cpp=$(OBJ)/%.o) $(W2K_C:%.c=$(OBJ)/%.o) $(OBJ)/version.o
+
+.PHONY: all check dist clean
+all: $(EXE)
+
+$(EXE): $(OBJS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJS) $(LDLIBS)
+
+$(OBJ)/%.o: $(SRC)/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+$(OBJ)/w2k/%.o: w2k/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(DEFS) $(OPT) $(WARN) $(DEPS) -c -o $@ $<
+
+# Version resource: tells the file apart from the official one in Explorer
+$(OBJ)/version.o: w2k/version.rc w2k/w2k_build.h
+	@mkdir -p $(dir $@)
+	$(WINDRES) -I$(SRC) -Iw2k -o $@ $<
+
+check: $(EXE)
+	sh tools/check_imports.sh $(EXE)
+
+# Release zip: Release_w2k/EccEdc.exe plus LICENSE, NOTICE, CHANGES and
+# README at the top. Change DIST_VERSION with ECCEDC_W2K_BUILD in
+# w2k/w2k_build.h (w2kN).
+DIST_VERSION := 20250115-w2k1
+DIST_ZIP := dist/EccEdc_$(DIST_VERSION).zip
+dist: check
+	@mkdir -p dist
+	python3 tools/make_dist.py $(DIST_ZIP) $(EXE)
+
+-include $(OBJS:.o=.d)
+
+clean:
+	rm -rf $(BUILD)
