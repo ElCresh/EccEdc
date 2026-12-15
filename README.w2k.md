@@ -10,7 +10,9 @@ DiscImageCreator 20260101 package needs the Visual C++ 2015-2019 runtime
 fails with "not a valid Win32 application". This one is compiled with
 MinGW-w64, 32-bit, fully static, OS and subsystem version 5.0.
 
-It is meant for Windows 2000 only. From Windows XP on, use the official build.
+It runs on Windows 2000 SP4 and on every later Windows, with no Visual C++
+runtime: RetroArchiver installs it on all of them, next to the static
+DiscImageCreator build of the same fork family.
 
 ## Which source
 
