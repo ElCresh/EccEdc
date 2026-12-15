@@ -1,0 +1,42 @@
+Release w2k1 (build line "RetroArchiver build for Windows 2000, w2k1", printed
+after the usage text): EccEdc_20250115-w2k1.zip, made by
+`make -f Makefile.mingw dist`.
+
+Files of EccEdc (commit bcdf432, 2025-01-15, "handleCheckOrFix: test
+fpCheckFile for NULL (#2)") changed on the w2k branch, as asked by section 5(a)
+of the GNU GPL 3. Every change is inside #ifdef ECCEDC_W2K: without
+ECCEDC_W2K the sources compile as upstream.
+
+EccEdc/EccEdc.cpp
+    printUsage: one more line after the usage text, the build line of
+    w2k/w2k_build.h ("RetroArchiver build for Windows 2000, w2k1"); EccEdc
+    has no version option, and the usage text is the only thing it prints
+    about itself.
+
+    handleCheckOrFix: a mode 2 sector without EDC whose subheader copies
+    differ (Mode2SubheaderNotSame) is reported as
+    "[WARNING] Number of sector(s) where mode2 NoEdc subheader(0x10 - 0x17)
+    isn't same" and counted in "Total warnings", not as "[ERROR]" and in
+    "Total errors". The source of upstream (bcdf432 and later, up to 427dd57)
+    says ERROR; the EccEdc.exe of the DiscImageCreator 20260101 package
+    (built 2025-03-13, SHA-256 bbec5ca8...a07fd5) says WARNING and counts a
+    warning, so it was built from a change that is not published. This build
+    follows the published executable, because it replaces that one next to
+    DiscImageCreator. Which sectors are reported, "[NO ERROR]" and what `fix`
+    replaces do not change (they did not differ in the tests). Two #line
+    directives keep the line numbers after the change, so the [L:n] of the
+    error messages are the official ones.
+
+Files added on the w2k branch (not part of EccEdc):
+    Makefile.mingw, README.w2k.md, CHANGES.w2k.txt, NOTICE.w2k.txt,
+    .gitattributes, tools/make_dist.py (the release zip),
+    tools/compare_official.py (the comparison with the official .exe),
+    tools/check_imports.sh, tools/w2k-sp4-exports.txt and
+    tools/xp-sp3-exports.txt (from RetroArchiver's tests/w2k and tests/xp),
+    mingw/include/ (header shims: <Windows.h>, <SDKDDKVer.h> and
+    <Shlwapi.h> are lower case in MinGW-w64),
+    w2k/condvar.c (InitializeConditionVariable, SleepConditionVariableCS,
+    WakeConditionVariable, WakeAllConditionVariable and GetThreadId, which
+    libgcc imports and Windows 2000 lacks),
+    w2k/w2k_build.h (the build line), w2k/version.rc (version resource).
+    .gitignore has build/ and dist/ at the end.
